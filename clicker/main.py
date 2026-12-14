@@ -94,14 +94,15 @@ def run_afk(clicking, shutdown, mouse_controller, keyboard_controller):
             shutdown.wait(min(0.5, remaining))
 
 
-def run_mob(clicking, shutdown, mouse_controller, keyboard_controller=None):
+def run_mob(clicking, shutdown, mouse_controller, keyboard_controller=None, hits_per_burst=5, cooldown_seconds=30.0):
     while not shutdown.is_set():
         if not clicking.wait(timeout=0.1):
             continue
         if shutdown.is_set() or not clicking.is_set():
             continue
-        hits = mob_burst_count()
-        print(f"Mob farm: {hits} hits.")
+        hits = max(1, int(hits_per_burst))
+        cooldown = max(0.0, float(cooldown_seconds))
+        print(f"Mob farm: {hits} hits, then {cooldown:g}s cooldown.")
         for i in range(hits):
             if shutdown.is_set() or not clicking.is_set():
                 break
@@ -114,8 +115,8 @@ def run_mob(clicking, shutdown, mouse_controller, keyboard_controller=None):
                     break
         if shutdown.is_set() or not clicking.is_set():
             continue
-        # 30 second cooldown after burst, interruptible.
-        end = time.monotonic() + 30.0
+        # Cooldown after burst, interruptible.
+        end = time.monotonic() + cooldown
         while not shutdown.is_set() and clicking.is_set():
             remaining = end - time.monotonic()
             if remaining <= 0:
@@ -152,11 +153,24 @@ def main():
     print("Select mode:")
     print("  1) XP farm (attack every 1-1.5s)")
     print("  2) AFK (random action every 5-6 min)")
-    print("  3) Mob farm (4-6 hits, 1s apart, 30s cooldown)")
+    print("  3) Mob farm (custom hits, 1s apart, custom cooldown)")
     mode = input("Enter 1/2/3: ").strip()
     if mode not in {"1", "2", "3"}:
         print("Invalid mode. Please enter 1, 2, or 3.")
         return
+
+    mob_hits = 5
+    mob_cooldown = 30.0
+    if mode == "3":
+        try:
+            mob_hits = int(input("How many hits per burst? ").strip())
+            mob_cooldown = float(input("Cooldown seconds after a burst? ").strip())
+        except ValueError:
+            print("Please enter valid numbers.")
+            return
+        if mob_hits < 1 or mob_cooldown < 0:
+            print("Hits must be >= 1 and cooldown must be >= 0.")
+            return
 
     clicking = threading.Event()
     shutdown = threading.Event()
@@ -169,7 +183,10 @@ def main():
 
     def click_worker():
         try:
-            runner(clicking, shutdown, mouse_controller, keyboard_controller)
+            if mode == "3":
+                runner(clicking, shutdown, mouse_controller, keyboard_controller, mob_hits, mob_cooldown)
+            else:
+                runner(clicking, shutdown, mouse_controller, keyboard_controller)
         except Exception as exc:
             print(f"Worker error: {exc}")
             shutdown.set()

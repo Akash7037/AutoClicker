@@ -8,7 +8,7 @@ A small cross-platform (Windows + Linux) command-line auto-clicker for Minecraft
 
 1. **XP farm** – left-clicks (attack) every **1.0–1.5 seconds** (randomized) to match sword-sweep cooldown pacing.
 2. **AFK** – every **5–6 minutes** (randomized) performs one random action: a short **WASD** key tap, a **left click**, or a small **mouse wiggle**.
-3. **Mob farm** – does a burst of **4–6 hits** (randomized), **1 second apart**, then waits a **30 second cooldown** before the next burst.
+3. **Mob farm** – asks how many hits per burst and how many seconds to cool down after each burst, then repeats (hits are **1 second apart**).
 
 ## Controls
 
